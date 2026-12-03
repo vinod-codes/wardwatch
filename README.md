@@ -30,3 +30,83 @@ node server.js 8102        # or: node server.js [port] [db-path]
 ```
 
 Node.js 24. **No npm dependencies — nothing to install.** First run seeds 5 fictional demo reports (one per category, spread across the four statuses) so the board is not empty; seeding only happens on an empty database.
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| Report an issue | Category, ward, area and description; no login, no map, no paid API |
+| Auto-routing | Ward + category mapped to a department and zonal office |
+| Public status board | Every issue visible with its status and timeline |
+| Forward-only pipeline | Status moves reported → acknowledged → in progress → resolved, one step at a time |
+| Duplicate detection | Word-overlap similarity (threshold 0.45) within the same ward and category |
+| JSON API | Wards, categories, stats, issues and status updates |
+| Input validation | Short or empty reports are rejected with a plain-language error |
+
+## Example output
+
+Verified live on 3 Dec 2026, on a temporary database:
+
+- A pothole reported in Koramangala was routed to **Roads & Infrastructure — South Zone Office**.
+- Filing the identical report a second time flagged it as a possible duplicate of the first, at similarity **1.0**.
+- Skipping a step (reported → in-progress) was rejected with **HTTP 400**; walking the issue through acknowledged → in-progress → resolved worked, and `GET /api/issues?ward=Koramangala` then listed 3 issues.
+- `GET /api/stats` on the seeded board showed 5 reports, one per category, with statuses acknowledged 2, in-progress 1, reported 1, resolved 1.
+
+## Tech stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| Language | Node.js 24 | Built-in `http` and `node:sqlite` — no dependencies |
+| Storage | SQLite | Issues, status history and seed data in one local file |
+| Frontend | Plain HTML + JS | Report form and status board, no framework |
+| Duplicate check | Token-based Jaccard similarity | Plain word overlap, no ML |
+
+## Project structure
+
+```
+wardwatch/
+├── server.js            # HTTP server + JSON API (Node stdlib only)
+├── store.js             # SQLite storage, validation, status pipeline, demo seed
+├── wards.js             # Ward-to-department routing table (18 wards)
+├── duplicates.js        # Word-overlap duplicate detection
+├── public/index.html    # Report form + public status board (no framework)
+└── tests/
+    └── wardwatch.test.js
+```
+
+## API
+
+| Method | Endpoint | What it does |
+|---|---|---|
+| `GET` | `/api/wards` | The 18 mapped wards, with zone, corporation and areas |
+| `GET` | `/api/categories` | The 5 issue categories |
+| `GET` | `/api/stats` | Totals by status, category and department; duplicates flagged |
+| `GET` | `/api/issues?ward=&category=&status=` | List issues, optionally filtered |
+| `POST` | `/api/issues` | File a report; returns the issue plus a `duplicate` match, if any |
+| `PATCH` | `/api/issues/:id/status` | Move one step forward (optional `note`) |
+
+## Testing
+
+```bash
+node --test tests/wardwatch.test.js
+```
+
+15 tests, all passing (0 fail), verified 3 Dec 2026 — routing, duplicate detection, store creation and duplicate flags, the status pipeline and validation, filters, stats, seeding and pipeline order.
+
+## Limits
+
+- **Ward mapping covers 18 real BBMP wards only, not all 198.** Ward names are real public BBMP ward names, but the mapping is a demo routing table, not an official directory. Bengaluru's civic structure changed in September 2025, when BBMP was replaced by the Greater Bengaluru Authority (five city corporations); the ward numbers used here come from the older BBMP list.
+- **No real BBMP/GBA integration.** Reports stay in the local SQLite database (`wardwatch.db`, created on first run). Nothing is sent to any government system, and no real complaint is ever filed.
+- **Demo data is fictional.** The 5 seeded reports are invented examples to show the board working.
+- **Duplicate detection is simple text overlap**, not AI: it can miss differently-worded duplicates and can flag genuinely similar but distinct issues. It is a hint, not a verdict.
+- **No authentication or moderation.** Anyone can file a report or advance a status from the board — deliberate for a demo, and it would need roles and abuse controls before real use.
+- **No maps.** Ward and area are dropdowns only, by design (no paid map API).
+- **Runs locally only.** Not deployed anywhere.
+
+## Contributing
+
+Personal project by Vinod Guruswamy. Issues and suggestions are welcome.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
