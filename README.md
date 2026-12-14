@@ -65,6 +65,7 @@ Verified live on 3 Dec 2026, on a temporary database:
 
 ```
 wardwatch/
+├── package.json         # npm scripts (start/test) + Node engine; no dependencies
 ├── server.js            # HTTP server + JSON API (Node stdlib only)
 ├── store.js             # SQLite storage, validation, status pipeline, demo seed
 ├── wards.js             # Ward-to-department routing table (18 wards)
@@ -88,6 +89,8 @@ wardwatch/
 ## Testing
 
 ```bash
+npm test
+# same thing, without npm:
 node --test tests/wardwatch.test.js
 ```
 
