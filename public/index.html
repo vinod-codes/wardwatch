@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch — Bengaluru Ward Civic Issue Tracker</title>
+<style>
+  :root { --ink:#1a2332; --mut:#5b6b7f; --line:#dfe6ee; --bg:#f4f7fa; --card:#fff;
+    --green:#0f7b4d; --amber:#9a6b00; --blue:#145da0; --red:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#0b3d5c; color:#fff; padding:28px 20px; }
+  header h1 { margin:0 0 6px; font-size:28px; }
+  header p { margin:0; opacity:.9; max-width:720px; line-height:1.5; }
+  main { max-width:980px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:20px; }
+  h2 { margin:0 0 12px; font-size:19px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  input, select, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  textarea { min-height:84px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  button { background:#0b3d5c; color:#fff; border:0; border-radius:8px; padding:11px 18px; font:inherit; font-weight:600; cursor:pointer; margin-top:14px; }
+  button.ghost { background:#eef2f6; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .stat { background:#eef4f8; border-radius:10px; padding:12px; text-align:center; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { font-size:12px; color:var(--mut); }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .filters select { width:auto; }
+  .issue { border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .issue h3 { margin:0 0 4px; font-size:16px; }
+  .issue p { margin:6px 0; color:var(--mut); line-height:1.5; }
+  .meta { font-size:13px; color:var(--mut); display:flex; gap:14px; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; }
+  .reported { background:#e8eef5; color:#33475e; }
+  .acknowledged { background:#fff3d6; color:var(--amber); }
+  .in-progress { background:#dbeafe; color:var(--blue); }
+  .resolved { background:#dcf5e5; color:var(--green); }
+  .dup { background:#fdeceb; color:var(--red); }
+  .cat { background:#eef2f6; color:var(--ink); }
+  .timeline { list-style:none; margin:10px 0 0; padding:0 0 0 18px; border-left:2px solid var(--line); }
+  .timeline li { margin-bottom:8px; font-size:13px; color:var(--mut); }
+  .timeline b { color:var(--ink); }
+  .notice { border-radius:8px; padding:10px 12px; margin-top:12px; font-size:14px; }
+  .ok { background:#dcf5e5; color:var(--green); }
+  .warn { background:#fdeceb; color:var(--red); }
+  .hint { font-size:13px; color:var(--mut); }
+  footer { text-align:center; color:var(--mut); font-size:13px; padding:10px 20px 30px; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WardWatch</h1>
+  <p>Report a civic issue in your Bengaluru ward. WardWatch routes it to the responsible department by ward, and anyone can watch its status — reported → acknowledged → in progress → resolved. No login, no maps, just public accountability.</p>
+</header>
+<main>
+  <section>
+    <h2>Report an issue</h2>
+    <form id="report-form">
+      <label for="title">Issue title</label>
+      <input id="title" required minlength="5" placeholder="e.g. Deep pothole near the bus stop">
+      <label for="description">Description</label>
+      <textarea id="description" required minlength="10" placeholder="Where exactly, how bad, since when?"></textarea>
+      <div class="row">
+        <div>
+          <label for="category">Category</label>
+          <select id="category"></select>
+        </div>
+        <div>
+          <label for="ward">Ward</label>
+          <select id="ward"></select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="area">Area / locality</label>
+          <select id="area"></select>
+        </div>
+        <div>
+          <label for="reporter">Your name (optional)</label>
+          <input id="reporter" placeholder="Anonymous">
+        </div>
+      </div>
+      <button type="submit">Submit report</button>
+      <div id="form-msg"></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Public status board</h2>
+    <div class="stats" id="stats"></div>
+    <div class="filters">
+      <select id="f-ward"><option value="">All wards</option></select>
+      <select id="f-category"><option value="">All categories</option></select>
+      <select id="f-status">
+        <option value="">All statuses</option>
+        <option value="reported">Reported</option>
+        <option value="acknowledged">Acknowledged</option>
+        <option value="in-progress">In Progress</option>
+        <option value="resolved">Resolved</option>
+      </select>
+      <button class="ghost" id="refresh" type="button">Refresh</button>
+    </div>
+    <div id="board"><p class="hint">Loading issues…</p></div>
+  </section>
+</main>
+<footer>
+  WardWatch is a hackathon demo. The ward mapping covers 18 Bengaluru wards (a subset, not all wards).
+  Reports stay in this local database — there is no integration with BBMP or the Greater Bengaluru Authority.
+  Demo data shown on first run is fictional.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let WARDS = [];
+let ISSUES = [];
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function statusBadge(s) {
+  const labels = { reported: "Reported", acknowledged: "Acknowledged", "in-progress": "In Progress", resolved: "Resolved" };
+  return `<span class="badge ${s}">${labels[s] || s}</span>`;
+}
+function catLabel(c) {
+  return { pothole: "Pothole", garbage: "Garbage", streetlight: "Streetlight", "water-leak": "Water Leak", drainage: "Drainage" }[c] || c;
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function loadWards() {
+  WARDS = await api("/api/wards");
+  $("ward").innerHTML = WARDS.map((w) => `<option value="${esc(w.name)}">${esc(w.name)} — Ward ${w.number} (${esc(w.zone)} Zone)</option>`).join("");
+  $("f-ward").innerHTML = '<option value="">All wards</option>' + WARDS.map((w) => `<option value="${esc(w.name)}">${esc(w.name)}</option>`).join("");
+  fillAreas();
+  $("ward").addEventListener("change", fillAreas);
+}
+function fillAreas() {
+  const ward = WARDS.find((w) => w.name === $("ward").value);
+  const areas = ward ? ward.areas : [];
+  $("area").innerHTML = areas.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+}
+
+async function loadBoard() {
+  const q = new URLSearchParams();
+  if ($("f-ward").value) q.set("ward", $("f-ward").value);
+  if ($("f-category").value) q.set("category", $("f-category").value);
+  if ($("f-status").value) q.set("status", $("f-status").value);
+  const [issues, stats] = await Promise.all([api("/api/issues?" + q), api("/api/stats")]);
+  ISSUES = issues;
+  $("stats").innerHTML = `
+    <div class="stat"><b>${stats.total}</b><span>reports</span></div>
+    <div class="stat"><b>${stats.byStatus["in-progress"] || 0}</b><span>in progress</span></div>
+    <div class="stat"><b>${stats.resolved}</b><span>resolved</span></div>
+    <div class="stat"><b>${stats.duplicatesFlagged}</b><span>possible duplicates</span></div>`;
+  if (!issues.length) { $("board").innerHTML = "<p class='hint'>No issues match these filters yet.</p>"; return; }
+  $("board").innerHTML = issues.map((it) => `
+    <article class="issue" data-id="${it.id}">
+      <h3>#${it.id} — ${esc(it.title)}</h3>
+      <div class="meta">
+        <span>${statusBadge(it.status)}</span>
+        <span class="badge cat">${esc(catLabel(it.category))}</span>
+        <span>${esc(it.ward)} · ${esc(it.area)}</span>
+        <span>Reported ${new Date(it.created_at).toLocaleString()}</span>
+      </div>
+      <p>${esc(it.description)}</p>
+      <div class="meta"><span><b>Routed to:</b> ${esc(it.routed_to)}</span></div>
+      ${it.duplicate_of ? `<div class="notice warn" style="margin-top:8px">Possible duplicate of report #${it.duplicate_of} (${Math.round((it.duplicate_similarity || 0) * 100)}% similar text, same ward and category). Please check that report before filing a new one.</div>` : ""}
+      <div class="actions" style="margin-top:10px">
+        <button class="ghost" type="button" data-act="timeline" data-id="${it.id}">View timeline</button>
+        ${it.status !== "resolved" ? `<button type="button" data-act="advance" data-id="${it.id}">Move to next status</button>` : ""}
+      </div>
+      <div class="timeline-wrap" id="tl-${it.id}"></div>
+    </article>`).join("");
+}
+
+$("board").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (btn.dataset.act === "timeline") {
+    const wrap = $("tl-" + id);
+    if (wrap.dataset.loaded) { wrap.innerHTML = ""; delete wrap.dataset.loaded; return; }
+    const history = await api("/api/issues/" + id + "/history");
+    wrap.dataset.loaded = "1";
+    wrap.innerHTML = `<ul class="timeline">${history.map((h) => `<li><b>${esc(h.to_status)}</b> — ${new Date(h.changed_at).toLocaleString()}${h.note ? " · " + esc(h.note) : ""}</li>`).join("")}</ul>`;
+  }
+  if (btn.dataset.act === "advance") {
+    const issue = ISSUES.find((i) => String(i.id) === String(id));
+    const order = ["reported", "acknowledged", "in-progress", "resolved"];
+    const next = order[order.indexOf(issue.status) + 1];
+    if (!next) return;
+    btn.disabled = true;
+    try {
+      await api("/api/issues/" + id + "/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: next, note: "Status updated from the public board (demo)." }),
+      });
+      await loadBoard();
+    } catch (err) { alert("Could not update status: " + err.message); btn.disabled = false; }
+  }
+});
+
+$("report-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("form-msg");
+  msg.innerHTML = "";
+  const body = {
+    title: $("title").value,
+    description: $("description").value,
+    category: $("category").value,
+    ward: $("ward").value,
+    area: $("area").value,
+    reporter_name: $("reporter").value || "Anonymous",
+  };
+  try {
+    const { issue, duplicate } = await api("/api/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let html = `<div class="notice ok">Report #${issue.id} filed and routed to <b>${esc(issue.routed_to)}</b>.</div>`;
+    if (duplicate) {
+      html += `<div class="notice warn">Possible duplicate: this looks ${Math.round(duplicate.similarity * 100)}% similar to report #${duplicate.duplicateOf} (“${esc(duplicate.matchedTitle)}”) in the same ward and category.</div>`;
+    }
+    msg.innerHTML = html;
+    e.target.reset();
+    fillAreas();
+    await loadBoard();
+  } catch (err) {
+    msg.innerHTML = `<div class="notice warn">${esc(err.message)}</div>`;
+  }
+});
+
+["f-ward", "f-category", "f-status"].forEach((id) => $(id).addEventListener("change", loadBoard));
+$("refresh").addEventListener("click", loadBoard);
+
+(async function init() {
+  const cats = { pothole: "Pothole / Damaged Road", garbage: "Garbage / Solid Waste", streetlight: "Streetlight Not Working", "water-leak": "Water Leak / Burst Pipe", drainage: "Blocked Drain / Sewage" };
+  $("category").innerHTML = Object.entries(cats).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  $("f-category").innerHTML = '<option value="">All categories</option>' + Object.entries(cats).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  await loadWards();
+  await loadBoard();
+})();
+</script>
+</body>
+</html>
