@@ -4,7 +4,7 @@ Report a pothole, garbage pile or dead streetlight by ward; it is auto-routed to
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg)](https://nodejs.org/)
-[![Tests: 15 passing](https://img.shields.io/badge/tests-15%20passing-brightgreen.svg)](#testing)
+[![Tests: 16 passing](https://img.shields.io/badge/tests-16%20passing-brightgreen.svg)](#testing)
 
 ```
 $ node server.js 8102
@@ -94,7 +94,7 @@ npm test
 node --test tests/wardwatch.test.js
 ```
 
-15 tests, all passing (0 fail), verified 3 Dec 2026 — routing, duplicate detection, store creation and duplicate flags, the status pipeline and validation, filters, stats, seeding and pipeline order.
+16 tests, all passing (0 fail), verified 16 Dec 2026 — routing, duplicate detection, store creation and duplicate flags, the status pipeline and validation (including title/description/area length caps), filters, stats, seeding and pipeline order.
 
 ## Limits
 

@@ -43,15 +43,25 @@ function rowToIssue(row) {
   return { ...row, duplicate_of: row.duplicate_of ?? null, duplicate_similarity: row.duplicate_similarity ?? null };
 }
 
+// Field length caps: a real report is a headline plus a short paragraph.
+// Without caps, a single report could store up to the server's 200 KB body
+// limit and make duplicate detection tokenise all of it on every create.
+const MAX_TITLE_LEN = 120;
+const MAX_DESCRIPTION_LEN = 2000;
+const MAX_AREA_LEN = 120;
+
 // Validate a report payload. Returns an array of error strings (empty = ok).
 function validateReport(body) {
   const errors = [];
   if (!body || typeof body !== "object") return ["Request body must be a JSON object."];
   if (!body.title || String(body.title).trim().length < 5) errors.push("Title is required (at least 5 characters).");
+  else if (String(body.title).trim().length > MAX_TITLE_LEN) errors.push(`Title must be at most ${MAX_TITLE_LEN} characters.`);
   if (!body.description || String(body.description).trim().length < 10) errors.push("Description is required (at least 10 characters).");
+  else if (String(body.description).trim().length > MAX_DESCRIPTION_LEN) errors.push(`Description must be at most ${MAX_DESCRIPTION_LEN} characters.`);
   if (!body.category) errors.push("Category is required.");
   if (!body.ward) errors.push("Ward is required.");
   if (!body.area || String(body.area).trim().length < 2) errors.push("Area / locality is required.");
+  else if (String(body.area).trim().length > MAX_AREA_LEN) errors.push(`Area / locality must be at most ${MAX_AREA_LEN} characters.`);
   return errors;
 }
 
