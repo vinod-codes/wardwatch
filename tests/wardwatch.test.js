@@ -170,6 +170,15 @@ test("store: demo seed is idempotent and only seeds an empty database", () => {
   assert.equal(store.listIssues(db).length, 5);
 });
 
+test("store: validation rejects over-long title, description and area", () => {
+  const base = { title: "Pothole on the main road", description: "A deep pothole has opened near the junction.", category: "pothole", ward: "Koramangala", area: "Koramangala 5th Block" };
+  assert.ok(store.validateReport({ ...base, title: "x".repeat(121) }).some((e) => /Title must be at most 120/.test(e)));
+  assert.ok(store.validateReport({ ...base, description: "y".repeat(2001) }).some((e) => /Description must be at most 2000/.test(e)));
+  assert.ok(store.validateReport({ ...base, area: "z".repeat(121) }).some((e) => /Area \/ locality must be at most 120/.test(e)));
+  // Exactly at each cap is still a valid report.
+  assert.equal(store.validateReport({ ...base, title: "x".repeat(120), description: "y".repeat(2000), area: "z".repeat(120) }).length, 0);
+});
+
 test("status pipeline order is reported -> acknowledged -> in-progress -> resolved", () => {
   assert.deepEqual(STATUSES, ["reported", "acknowledged", "in-progress", "resolved"]);
 });
