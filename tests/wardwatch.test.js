@@ -182,3 +182,12 @@ test("store: validation rejects over-long title, description and area", () => {
 test("status pipeline order is reported -> acknowledged -> in-progress -> resolved", () => {
   assert.deepEqual(STATUSES, ["reported", "acknowledged", "in-progress", "resolved"]);
 });
+
+test("store: filters ignore letter case and stray spaces", () => {
+  const db = freshDb();
+  store.seedDemo(db);
+  assert.equal(store.listIssues(db, { ward: " koramangala " }).length, 1);
+  assert.equal(store.listIssues(db, { category: "GARBAGE" }).length, 1);
+  assert.equal(store.listIssues(db, { status: " Acknowledged" }).length, 2);
+  assert.equal(store.listIssues(db, { ward: "koramangala", category: "POTHOLE" }).length, 1);
+});
