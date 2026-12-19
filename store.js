@@ -107,9 +107,12 @@ function getIssue(db, id) {
 function listIssues(db, filters = {}) {
   const where = [];
   const params = [];
-  if (filters.ward) { where.push("ward = ?"); params.push(filters.ward); }
-  if (filters.category) { where.push("category = ?"); params.push(filters.category); }
-  if (filters.status) { where.push("status = ?"); params.push(filters.status); }
+  // Filters arrive as raw query strings, so match the way routing does:
+  // ignore letter case and stray spaces (" koramangala " still finds the
+  // Koramangala reports) instead of silently returning an empty board.
+  if (filters.ward) { where.push("ward = ? COLLATE NOCASE"); params.push(String(filters.ward).trim()); }
+  if (filters.category) { where.push("category = ? COLLATE NOCASE"); params.push(String(filters.category).trim()); }
+  if (filters.status) { where.push("status = ? COLLATE NOCASE"); params.push(String(filters.status).trim()); }
   const sql = `SELECT * FROM issues ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id DESC`;
   return db.prepare(sql).all(...params).map(rowToIssue);
 }
