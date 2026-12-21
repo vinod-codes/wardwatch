@@ -191,3 +191,22 @@ test("store: filters ignore letter case and stray spaces", () => {
   assert.equal(store.listIssues(db, { status: " Acknowledged" }).length, 2);
   assert.equal(store.listIssues(db, { ward: "koramangala", category: "POTHOLE" }).length, 1);
 });
+
+test("routing: ward and category ignore letter case and stray spaces", () => {
+  const r = routeIssue("  koramangala ", " POTHOLE ");
+  assert.equal(r.ward, "Koramangala");
+  assert.equal(r.category, "pothole");
+  assert.equal(r.department, "Roads & Infrastructure");
+  assert.equal(findWard("  Shivajinagar").name, "Shivajinagar");
+  // A report filed with padded/upper-case values is stored canonically,
+  // so filters and duplicate detection still match it.
+  const db = freshDb();
+  const { issue } = store.createIssue(db, {
+    title: "Pothole near the park gate",
+    description: "A large pothole has formed near the park gate on the main road.",
+    category: "POTHOLE", ward: " jayanagar ", area: "Jayanagar 4th Block",
+  });
+  assert.equal(issue.ward, "Jayanagar");
+  assert.equal(issue.category, "pothole");
+  assert.equal(store.listIssues(db, { category: "pothole" }).length, 1);
+});
