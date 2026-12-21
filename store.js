@@ -71,7 +71,7 @@ function createIssue(db, body) {
   const now = new Date().toISOString();
   const existing = db.prepare("SELECT * FROM issues ORDER BY id ASC").all();
   const dup = findDuplicate(
-    { ward: body.ward, category: body.category, title: body.title, description: body.description },
+    { ward: route.ward, category: route.category, title: body.title, description: body.description },
     existing
   );
   const result = db.prepare(`
@@ -82,7 +82,7 @@ function createIssue(db, body) {
   `).run(
     String(body.title).trim(),
     String(body.description).trim(),
-    body.category,
+    route.category,
     route.ward,
     String(body.area).trim(),
     body.reporter_name ? String(body.reporter_name).trim().slice(0, 80) : "Anonymous",

@@ -66,12 +66,17 @@ const STATUS_LABELS = {
 // The department comes from the category; the ward supplies the zone
 // office that actually owns the work on the ground.
 function routeIssue(wardName, category) {
-  const ward = WARDS.find((w) => w.name.toLowerCase() === String(wardName).toLowerCase());
+  // Match the way the issue filters do: ignore letter case and stray
+  // spaces, so " koramangala " / "POTHOLE" routes instead of failing
+  // as an unknown ward or category.
+  const ward = findWard(wardName);
   if (!ward) return null;
-  const dept = DEPARTMENT_BY_CATEGORY[category];
+  const cleanCategory = String(category || "").trim().toLowerCase();
+  const dept = DEPARTMENT_BY_CATEGORY[cleanCategory];
   if (!dept) return null;
   return {
     ward: ward.name,
+    category: cleanCategory,
     wardNumber: ward.number,
     zone: ward.zone,
     corporation: ward.corporation,
@@ -81,7 +86,8 @@ function routeIssue(wardName, category) {
 }
 
 function findWard(name) {
-  return WARDS.find((w) => w.name.toLowerCase() === String(name).toLowerCase()) || null;
+  const clean = String(name || "").trim().toLowerCase();
+  return WARDS.find((w) => w.name.toLowerCase() === clean) || null;
 }
 
 module.exports = { CATEGORIES, CATEGORY_LABELS, DEPARTMENT_BY_CATEGORY, WARDS, STATUSES, STATUS_LABELS, routeIssue, findWard };
