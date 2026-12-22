@@ -210,3 +210,20 @@ test("routing: ward and category ignore letter case and stray spaces", () => {
   assert.equal(issue.category, "pothole");
   assert.equal(store.listIssues(db, { category: "pothole" }).length, 1);
 });
+
+test("store: status updates ignore letter case and stray spaces", () => {
+  const db = freshDb();
+  const { issue } = store.createIssue(db, {
+    title: "Pothole near the park gate",
+    description: "A large pothole has formed near the park gate on the main road.",
+    category: "pothole", ward: "Koramangala", area: "Koramangala 5th Block",
+  });
+  // Same tolerance routing and filters already give ward/category; the
+  // canonical spelling is what gets stored and written to history.
+  const ok = store.updateStatus(db, issue.id, "  Acknowledged ", "Seen by zonal office.");
+  assert.equal(ok.issue.status, "acknowledged");
+  const history = store.getHistory(db, issue.id);
+  assert.equal(history[history.length - 1].to_status, "acknowledged");
+  // A non-string status is still a bad status, never stringified.
+  assert.equal(store.updateStatus(db, issue.id, { status: "in-progress" }).error, "bad-status");
+});
