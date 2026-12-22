@@ -124,9 +124,12 @@ function getHistory(db, issueId) {
 // Move an issue forward through the pipeline. Only forward moves are
 // allowed (reported -> acknowledged -> in-progress -> resolved); jumping
 // backwards or skipping a step is rejected so the public timeline stays honest.
-function updateStatus(db, id, newStatus, note = "") {
+function updateStatus(db, id, rawStatus, note = "") {
   const issue = getIssue(db, id);
   if (!issue) return { error: "not-found" };
+  // Accept the status the way routing and filters accept ward/category:
+  // ignore letter case and stray spaces, store the canonical spelling.
+  const newStatus = typeof rawStatus === "string" ? rawStatus.trim().toLowerCase() : "";
   if (!STATUSES.includes(newStatus)) return { error: "bad-status" };
   const currentIdx = STATUSES.indexOf(issue.status);
   const nextIdx = STATUSES.indexOf(newStatus);
