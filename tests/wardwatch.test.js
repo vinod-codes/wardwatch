@@ -227,3 +227,19 @@ test("store: status updates ignore letter case and stray spaces", () => {
   // A non-string status is still a bad status, never stringified.
   assert.equal(store.updateStatus(db, issue.id, { status: "in-progress" }).error, "bad-status");
 });
+
+test("validation: non-string report fields are rejected, never stored as [object Object]", () => {
+  const base = {
+    title: "Pothole on the main road",
+    description: "A deep pothole has opened near the junction.",
+    category: "pothole", ward: "Koramangala", area: "Koramangala 5th Block",
+  };
+  // String({}) is "[object Object]" — long enough to pass the old length
+  // checks, so it would have been stored as the report's title.
+  assert.ok(store.validateReport({ ...base, title: {} }).some((e) => /Title is required/.test(e)));
+  assert.ok(store.validateReport({ ...base, description: ["deep", "pothole"] }).some((e) => /Description is required/.test(e)));
+  assert.ok(store.validateReport({ ...base, area: 560095 }).some((e) => /Area \/ locality is required/.test(e)));
+  assert.ok(store.validateReport({ ...base, category: {} }).some((e) => /Category is required/.test(e)));
+  assert.ok(store.validateReport({ ...base, ward: ["Koramangala"] }).some((e) => /Ward is required/.test(e)));
+  assert.equal(store.validateReport(base).length, 0);
+});
