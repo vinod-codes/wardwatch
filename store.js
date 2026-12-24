@@ -54,14 +54,17 @@ const MAX_AREA_LEN = 120;
 function validateReport(body) {
   const errors = [];
   if (!body || typeof body !== "object") return ["Request body must be a JSON object."];
-  if (!body.title || String(body.title).trim().length < 5) errors.push("Title is required (at least 5 characters).");
-  else if (String(body.title).trim().length > MAX_TITLE_LEN) errors.push(`Title must be at most ${MAX_TITLE_LEN} characters.`);
-  if (!body.description || String(body.description).trim().length < 10) errors.push("Description is required (at least 10 characters).");
-  else if (String(body.description).trim().length > MAX_DESCRIPTION_LEN) errors.push(`Description must be at most ${MAX_DESCRIPTION_LEN} characters.`);
-  if (!body.category) errors.push("Category is required.");
-  if (!body.ward) errors.push("Ward is required.");
-  if (!body.area || String(body.area).trim().length < 2) errors.push("Area / locality is required.");
-  else if (String(body.area).trim().length > MAX_AREA_LEN) errors.push(`Area / locality must be at most ${MAX_AREA_LEN} characters.`);
+  // Fields must be real strings: String({}) is "[object Object]", which
+  // is long enough to pass the length checks and would be stored as the
+  // report's title. Numbers and arrays are client bugs, not report text.
+  if (typeof body.title !== "string" || body.title.trim().length < 5) errors.push("Title is required (at least 5 characters).");
+  else if (body.title.trim().length > MAX_TITLE_LEN) errors.push(`Title must be at most ${MAX_TITLE_LEN} characters.`);
+  if (typeof body.description !== "string" || body.description.trim().length < 10) errors.push("Description is required (at least 10 characters).");
+  else if (body.description.trim().length > MAX_DESCRIPTION_LEN) errors.push(`Description must be at most ${MAX_DESCRIPTION_LEN} characters.`);
+  if (typeof body.category !== "string" || !body.category.trim()) errors.push("Category is required.");
+  if (typeof body.ward !== "string" || !body.ward.trim()) errors.push("Ward is required.");
+  if (typeof body.area !== "string" || body.area.trim().length < 2) errors.push("Area / locality is required.");
+  else if (body.area.trim().length > MAX_AREA_LEN) errors.push(`Area / locality must be at most ${MAX_AREA_LEN} characters.`);
   return errors;
 }
 
