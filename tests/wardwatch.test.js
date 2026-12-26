@@ -243,3 +243,26 @@ test("validation: non-string report fields are rejected, never stored as [object
   assert.ok(store.validateReport({ ...base, ward: ["Koramangala"] }).some((e) => /Ward is required/.test(e)));
   assert.equal(store.validateReport(base).length, 0);
 });
+
+test("reporter name: non-string rejected, blank stored as Anonymous", () => {
+  const base = {
+    title: "Pothole on the main road",
+    description: "A deep pothole has opened near the junction.",
+    category: "pothole", ward: "Koramangala", area: "Koramangala 5th Block",
+  };
+  assert.ok(store.validateReport({ ...base, reporter_name: {} })
+    .some((e) => /Reporter name must be text/.test(e)));
+  assert.equal(store.validateReport({ ...base, reporter_name: "  Asha  " }).length, 0);
+  const db = freshDb();
+  // Only spaces: no name was given, so the board shows Anonymous,
+  // not an empty reporter.
+  const blank = store.createIssue(db, { ...base, reporter_name: "   " });
+  assert.equal(blank.issue.reporter_name, "Anonymous");
+  const named = store.createIssue(db, {
+    ...base,
+    title: "Broken streetlight on the corner",
+    description: "The streetlight on the corner has been out for three nights.",
+    category: "streetlight", reporter_name: "  Asha  ",
+  });
+  assert.equal(named.issue.reporter_name, "Asha");
+});
