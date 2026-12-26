@@ -65,6 +65,11 @@ function validateReport(body) {
   if (typeof body.ward !== "string" || !body.ward.trim()) errors.push("Ward is required.");
   if (typeof body.area !== "string" || body.area.trim().length < 2) errors.push("Area / locality is required.");
   else if (body.area.trim().length > MAX_AREA_LEN) errors.push(`Area / locality must be at most ${MAX_AREA_LEN} characters.`);
+  // Reporter name is optional (blank means Anonymous), but when given it
+  // must be text: an object would otherwise be stored as "[object Object]".
+  if (body.reporter_name !== undefined && body.reporter_name !== null && typeof body.reporter_name !== "string") {
+    errors.push("Reporter name must be text.");
+  }
   return errors;
 }
 
@@ -88,7 +93,11 @@ function createIssue(db, body) {
     route.category,
     route.ward,
     String(body.area).trim(),
-    body.reporter_name ? String(body.reporter_name).trim().slice(0, 80) : "Anonymous",
+    // A name of only spaces is no name at all: fall back to Anonymous
+    // instead of storing an empty reporter on the public board.
+    (typeof body.reporter_name === "string" && body.reporter_name.trim()
+      ? body.reporter_name.trim().slice(0, 80)
+      : "Anonymous"),
     route.department,
     route.routedTo,
     route.zone,
